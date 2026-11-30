@@ -206,16 +206,17 @@ document.body.append(button, chat);
       );
     }
   },
-    async scanDeals() {
+  
+  async scanDeals() {
     this.addMessage(
-      "🔎 Je pars à la chasse aux bonnes affaires dans toutes les catégories !",
+      "🔎 Je cherche les meilleures affaires en vêtements et chaussures !",
       "bot"
     );
 
     const categories = [
-  "vêtements de marque occasion",
-  "chaussures sneakers occasion"
-];
+      "vêtements de marque occasion",
+      "chaussures sneakers occasion"
+    ];
 
     const found = [];
 
@@ -233,27 +234,20 @@ document.body.append(button, chat);
 
         (result.products || []).forEach(item => {
           const price = Number(item.price);
+          const url = (item.url || "").toLowerCase();
+          const title = (item.title || "").toLowerCase();
 
-    const url = (item.url || "").toLowerCase();
-const title = (item.title || "").toLowerCase();
+          const isFashion = /chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|tee-shirt|pull|sweat|veste|manteau|chemise|robe|short|hoodie|new balance|puma|reebok|converse|vêtement/.test(title);
 
-const isListing = url.includes("/items/");
-
-const isFashion =
-  url.includes("shoes") ||
-  url.includes("clothes") ||
-  url.includes("sneakers") ||
-  title.match(/chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|tee-shirt|pull|sweat|veste|manteau|chemise|robe|short|hoodie|new balance|puma|reebok|converse|vêtement/);
-
-if (
-  Number.isFinite(price) &&
-  price > 0 &&
-  price <= 10000 &&
-  isListing &&
-  isFashion
-) {
+          if (
+            Number.isFinite(price) &&
+            price > 0 &&
+            price <= 10000 &&
+            url.includes("/items/") &&
+            isFashion
+          ) {
             found.push({
-              title: item.title || category,
+              title: item.title,
               price,
               url: item.url
             });
@@ -263,27 +257,86 @@ if (
 
       const unique = [
         ...new Map(found.map(item => [item.url, item])).values()
-      ].sort((a, b) => a.price - b.price);
+      ].slice(0, 5);
 
       if (!unique.length) {
+        this.addMessage("😕 Aucune annonce exploitable trouvée.", "bot");
+        return;
+      }
+
+      this.addMessage(
+        "📊 J'analyse maintenant " + unique.length +
+        " annonces pour trouver leur potentiel de revente...",
+        "bot"
+      );
+
+      const opportunities = [];
+
+      for (const item of unique) {
+        try {
+          const response = await fetch(
+            this.workerURL + "?search=" + encodeURIComponent(item.title)
+          );
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) continue;
+
+          const prices = (result.products || [])
+            .filter(p =>
+              p.url &&
+              p.url.includes("/items/") &&
+              p.url !== item.url &&
+              Number.isFinite(Number(p.price)) &&
+              Number(p.price) > 0 &&
+              Number(p.price) <= 10000
+            )
+            .map(p => Number(p.price));
+
+          const sorted = [...new Set(prices)].sort((a, b) => a - b);
+
+          if (sorted.length < 3) continue;
+
+          const middle = Math.floor(sorted.length / 2);
+          const resale = sorted.length % 2
+            ? sorted[middle]
+            : (sorted[middle - 1] + sorted[middle]) / 2;
+
+          const profit = resale - item.price;
+
+          opportunities.push({
+            ...item,
+            resale,
+            profit
+          });
+
+        } catch (error) {
+          continue;
+        }
+      }
+
+      opportunities.sort((a, b) => b.profit - a.profit);
+
+      if (!opportunities.length) {
         this.addMessage(
-          "😕 Je n'ai trouvé aucune annonce exploitable. Réessaie plus tard.",
+          "😕 Je n'ai pas trouvé assez de prix comparables pour calculer les bénéfices.",
           "bot"
         );
         return;
       }
 
-      const list = unique.slice(0, 10).map((item, index) =>
+      const list = opportunities.map((item, index) =>
         (index + 1) + ". " + item.title +
-        "\n💰 " + item.price.toFixed(2) + " €" +
+        "\n🛒 Achat : " + item.price.toFixed(2) + " €" +
+        "\n💰 Revente estimée : " + item.resale.toFixed(2) + " €" +
+        "\n📈 Bénéfice brut estimé : " + item.profit.toFixed(2) + " €" +
         "\n🔗 " + item.url
       ).join("\n\n");
 
       this.addMessage(
-        "🏆 SCAN TERMINÉ !\n\n" +
-        unique.length + " annonces trouvées.\n\n" +
+        "🏆 MEILLEURES OPPORTUNITÉS !\n\n" +
         list +
-        "\n\n⚠️ Ce sont des annonces à examiner, pas encore des bonnes affaires vérifiées.",
+        "\n\n⚠️ Estimations brutes, hors frais et à vérifier. Les prix comparables peuvent ne pas correspondre exactement au même article.",
         "bot"
       );
 
@@ -294,7 +347,7 @@ if (
       );
     }
   },
-async searchComparables() {
+
     this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
 
     try {
