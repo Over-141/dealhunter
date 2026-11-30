@@ -158,7 +158,8 @@ document.body.append(button, chat);
       name: "Article Vinted"
     };
 
-    this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
+async searchComparables() {
+    const analysis = this.pendingAnalysis;
 
     try {
       const response = await fetch(
