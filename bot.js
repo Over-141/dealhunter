@@ -213,13 +213,9 @@ document.body.append(button, chat);
     );
 
     const categories = [
-      "sneakers occasion",
-      "vêtements de marque occasion",
-      "console jeux vidéo occasion",
-      "composants PC occasion",
-      "smartphone occasion",
-      "jeux jouets occasion"
-    ];
+  "vêtements de marque occasion",
+  "chaussures sneakers occasion"
+];
 
     const found = [];
 
