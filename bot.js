@@ -24,6 +24,19 @@ const DealHunterBot = {
 
     const chat = document.createElement("div");
     const scannerButton = document.createElement("button");
+    scannerButton.textContent = "🔎 Scanner les bonnes affaires";
+scannerButton.type = "button";
+scannerButton.style.cssText = `
+  width:calc(100% - 20px);
+  margin:10px;
+  padding:12px;
+  background:#16a34a;
+  color:white;
+  border:0;
+  border-radius:10px;
+  font-weight:bold;
+  cursor:pointer;
+`;
     chat.id = "dh-chat-window";
     chat.style.cssText = `
       display:none;flex-direction:column;position:fixed;
@@ -62,7 +75,11 @@ const DealHunterBot = {
       </form>
     `;
 
-    document.body.append(button, chat);
+    chat.insertBefore(scannerButton, chat.querySelector("#dh-messages"));
+document.body.append(button, chat);
+    scannerButton.onclick = () => {
+  this.scanDeals();
+};
 
     button.onclick = () => {
       chat.style.display =
@@ -131,7 +148,7 @@ const DealHunterBot = {
     }
   },
 
-  async startAnalysis(url) {
+    async startAnalysis(url) {
     this.pendingAnalysis = {
       url,
       step: "buy",
@@ -141,6 +158,135 @@ const DealHunterBot = {
       name: "Article Vinted"
     };
 
+    this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
+
+    try {
+      const response = await fetch(
+        this.workerURL + "?url=" + encodeURIComponent(url)
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Lecture impossible");
+      }
+
+      const product = result.product;
+      const analysis = this.pendingAnalysis;
+      analysis.name = product.title || "Article Vinted";
+      analysis.image = product.image || "";
+
+      const priceMatch = String(product.price || "").match(/\d+(?:[.,]\d+)?/);
+      const detectedPrice = priceMatch
+        ? Number(priceMatch[0].replace(",", "."))
+        : 0;
+
+      if (detectedPrice > 0 && detectedPrice <= 10000) {
+        analysis.buy = detectedPrice;
+        this.addMessage(
+          "✅ ANNONCE LUE !\n\n" +
+          "📦 Article : " + analysis.name + "\n" +
+          "💰 Prix d'achat : " + analysis.buy.toFixed(2) + " €\n\n" +
+          "🔎 Je recherche automatiquement des annonces comparables...",
+          "bot"
+        );
+        await this.searchComparables();
+      } else {
+        this.addMessage(
+          "✅ J'ai trouvé l'annonce : " + analysis.name +
+          "\n\nJe n'ai pas pu lire son prix. Quel est son prix d'achat ?",
+          "bot"
+        );
+      }
+    } catch (error) {
+      this.addMessage(
+        "⚠️ Je n'arrive pas à lire automatiquement cette annonce.\n\n" +
+        "On passe en mode manuel !\n\n" +
+        "Quel est le prix d'achat de l'article ?",
+        "bot"
+      );
+    }
+  },
+    async scanDeals() {
+    this.addMessage(
+      "🔎 Je pars à la chasse aux bonnes affaires dans toutes les catégories !",
+      "bot"
+    );
+
+    const categories = [
+      "sneakers occasion",
+      "vêtements de marque occasion",
+      "console jeux vidéo occasion",
+      "composants PC occasion",
+      "smartphone occasion",
+      "jeux jouets occasion"
+    ];
+
+    const found = [];
+
+    try {
+      for (const category of categories) {
+        this.addMessage("🔍 Recherche : " + category, "bot");
+
+        const response = await fetch(
+          this.workerURL + "?search=" + encodeURIComponent(category)
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) continue;
+
+        (result.products || []).forEach(item => {
+          const price = Number(item.price);
+
+          if (
+            Number.isFinite(price) &&
+            price > 0 &&
+            price <= 10000 &&
+            item.url
+          ) {
+            found.push({
+              title: item.title || category,
+              price,
+              url: item.url
+            });
+          }
+        });
+      }
+
+      const unique = [
+        ...new Map(found.map(item => [item.url, item])).values()
+      ].sort((a, b) => a.price - b.price);
+
+      if (!unique.length) {
+        this.addMessage(
+          "😕 Je n'ai trouvé aucune annonce exploitable. Réessaie plus tard.",
+          "bot"
+        );
+        return;
+      }
+
+      const list = unique.slice(0, 10).map((item, index) =>
+        (index + 1) + ". " + item.title +
+        "\n💰 " + item.price.toFixed(2) + " €" +
+        "\n🔗 " + item.url
+      ).join("\n\n");
+
+      this.addMessage(
+        "🏆 SCAN TERMINÉ !\n\n" +
+        unique.length + " annonces trouvées.\n\n" +
+        list +
+        "\n\n⚠️ Ce sont des annonces à examiner, pas encore des bonnes affaires vérifiées.",
+        "bot"
+      );
+
+    } catch (error) {
+      this.addMessage(
+        "⚠️ Erreur pendant le scan : " + error.message,
+        "bot"
+      );
+    }
+  },
+async searchComparables() {
     this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
 
     try {
