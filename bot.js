@@ -234,12 +234,24 @@ document.body.append(button, chat);
         (result.products || []).forEach(item => {
           const price = Number(item.price);
 
-          if (
-            Number.isFinite(price) &&
-            price > 0 &&
-            price <= 10000 &&
-            item.url
-          ) {
+    const url = (item.url || "").toLowerCase();
+const title = (item.title || "").toLowerCase();
+
+const isListing = url.includes("/items/");
+
+const isFashion =
+  url.includes("shoes") ||
+  url.includes("clothes") ||
+  url.includes("sneakers") ||
+  title.match(/chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|tee-shirt|pull|sweat|veste|manteau|chemise|robe|short|hoodie|new balance|puma|reebok|converse|vêtement/);
+
+if (
+  Number.isFinite(price) &&
+  price > 0 &&
+  price <= 10000 &&
+  isListing &&
+  isFashion
+) {
             found.push({
               title: item.title || category,
               price,
