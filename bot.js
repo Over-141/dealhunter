@@ -23,6 +23,7 @@ const DealHunterBot = {
     `;
 
     const chat = document.createElement("div");
+    const scannerButton = document.createElement("button");
     chat.id = "dh-chat-window";
     chat.style.cssText = `
       display:none;flex-direction:column;position:fixed;
