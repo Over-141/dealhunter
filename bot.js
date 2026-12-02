@@ -148,7 +148,7 @@ document.body.append(button, chat);
     }
   },
 
-    async startAnalysis(url) {
+     async startAnalysis(url) {
     this.pendingAnalysis = {
       url,
       step: "buy",
@@ -157,9 +157,8 @@ document.body.append(button, chat);
       fees: 0,
       name: "Article Vinted"
     };
-  },
-async searchComparables() {
-    const analysis = this.pendingAnalysis;
+
+    this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
 
     try {
       const response = await fetch(
@@ -173,6 +172,7 @@ async searchComparables() {
 
       const product = result.product;
       const analysis = this.pendingAnalysis;
+
       analysis.name = product.title || "Article Vinted";
       analysis.image = product.image || "";
 
@@ -183,6 +183,7 @@ async searchComparables() {
 
       if (detectedPrice > 0 && detectedPrice <= 10000) {
         analysis.buy = detectedPrice;
+
         this.addMessage(
           "✅ ANNONCE LUE !\n\n" +
           "📦 Article : " + analysis.name + "\n" +
@@ -190,6 +191,7 @@ async searchComparables() {
           "🔎 Je recherche automatiquement des annonces comparables...",
           "bot"
         );
+
         await this.searchComparables();
       } else {
         this.addMessage(
@@ -349,54 +351,7 @@ async searchComparables() {
     }
   },
 
-    this.addMessage("🔎 Je tente de lire ton annonce Vinted...", "bot");
-
-    try {
-      const response = await fetch(
-        this.workerURL + "?url=" + encodeURIComponent(url)
-      );
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Lecture impossible");
-      }
-
-      const product = result.product;
-      const analysis = this.pendingAnalysis;
-      analysis.name = product.title || "Article Vinted";
-analysis.image = product.image || "";
-      const priceMatch = String(product.price || "").match(/\d+(?:[.,]\d+)?/);
-      const detectedPrice = priceMatch
-        ? Number(priceMatch[0].replace(",", "."))
-        : 0;
-
-      if (detectedPrice > 0 && detectedPrice <= 10000) {
-        analysis.buy = detectedPrice;
-        this.addMessage(
-          "✅ ANNONCE LUE !\n\n" +
-          "📦 Article : " + analysis.name + "\n" +
-          "💰 Prix d'achat : " + analysis.buy.toFixed(2) + " €\n\n" +
-          "🔎 Je recherche automatiquement des annonces comparables...",
-          "bot"
-        );
-        await this.searchComparables();
-      } else {
-        this.addMessage(
-          "✅ J'ai trouvé l'annonce : " + analysis.name +
-          "\n\nJe n'ai pas pu lire son prix. Quel est son prix d'achat ?",
-          "bot"
-        );
-      }
-    } catch (error) {
-      this.addMessage(
-        "⚠️ Je n'arrive pas à lire automatiquement cette annonce.\n\n" +
-        "On passe en mode manuel !\n\n" +
-        "Quel est le prix d'achat de l'article ?",
-        "bot"
-      );
-    }
-  },
-
+   
   async searchComparables() {
     const analysis = this.pendingAnalysis;
     if (!analysis) return;
