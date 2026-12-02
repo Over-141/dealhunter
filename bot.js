@@ -1,3 +1,4 @@
+
 /* DEALHUNTER AI - VERSION 2 */
 
 const DealHunterBot = {
@@ -25,18 +26,19 @@ const DealHunterBot = {
     const chat = document.createElement("div");
     const scannerButton = document.createElement("button");
     scannerButton.textContent = "🔎 Scanner les bonnes affaires";
-scannerButton.type = "button";
-scannerButton.style.cssText = `
-  width:calc(100% - 20px);
-  margin:10px;
-  padding:12px;
-  background:#16a34a;
-  color:white;
-  border:0;
-  border-radius:10px;
-  font-weight:bold;
-  cursor:pointer;
-`;
+    scannerButton.type = "button";
+    scannerButton.style.cssText = `
+      width:calc(100% - 20px);
+      margin:10px;
+      padding:12px;
+      background:#16a34a;
+      color:white;
+      border:0;
+      border-radius:10px;
+      font-weight:bold;
+      cursor:pointer;
+    `;
+
     chat.id = "dh-chat-window";
     chat.style.cssText = `
       display:none;flex-direction:column;position:fixed;
@@ -76,10 +78,11 @@ scannerButton.style.cssText = `
     `;
 
     chat.insertBefore(scannerButton, chat.querySelector("#dh-messages"));
-document.body.append(button, chat);
+    document.body.append(button, chat);
+
     scannerButton.onclick = () => {
-  this.scanDeals();
-};
+      this.scanDeals();
+    };
 
     button.onclick = () => {
       chat.style.display =
@@ -148,7 +151,7 @@ document.body.append(button, chat);
     }
   },
 
-     async startAnalysis(url) {
+  async startAnalysis(url) {
     this.pendingAnalysis = {
       url,
       step: "buy",
@@ -209,7 +212,7 @@ document.body.append(button, chat);
       );
     }
   },
-  
+
   async scanDeals() {
     this.addMessage(
       "🔎 Je cherche les meilleures affaires en vêtements et chaussures !",
@@ -351,7 +354,6 @@ document.body.append(button, chat);
     }
   },
 
-   
   async searchComparables() {
     const analysis = this.pendingAnalysis;
     if (!analysis) return;
@@ -368,7 +370,7 @@ document.body.append(button, chat);
         throw new Error(result.error || "Recherche impossible");
       }
 
-           const pricedProducts = (result.products || [])
+      const pricedProducts = (result.products || [])
         .filter(item =>
           Number.isFinite(Number(item.price)) &&
           Number(item.price) > 0 &&
@@ -404,16 +406,18 @@ document.body.append(button, chat);
 
       analysis.sell = Number(median.toFixed(2));
       analysis.comparablePrices = uniquePrices;
-            const listingDetails = pricedProducts.slice(0, 5).map((item, index) =>
+
+      const listingDetails = pricedProducts.slice(0, 5).map((item, index) =>
         (index + 1) + ". " + (item.title || "Annonce") +
         " : " + Number(item.price).toFixed(2) + " €\n" + item.url
       ).join("\n\n");
+
       analysis.step = "fees";
 
       this.addMessage(
         "📊 COMPARAISON AUTOMATIQUE TERMINÉE\n\n" +
         "Annonces avec prix trouvés : " + uniquePrices.length + "\n\n" +
-"🔎 Annonces comparables :\n" + listingDetails + "\n\n" +
+        "🔎 Annonces comparables :\n" + listingDetails + "\n\n" +
         "Prix relevés : " + uniquePrices.map(p => p.toFixed(2) + " €").join(" / ") + "\n" +
         "Prix de revente estimé (médiane) : " + analysis.sell.toFixed(2) + " €\n\n" +
         "Combien prévois-tu de frais supplémentaires ? Écris 0 si tu n'en as pas.",
@@ -496,13 +500,13 @@ document.body.append(button, chat);
         : 0;
 
       this.lastAnalysis = {
-  name: analysis.name || "Article Vinted",
-  buy: analysis.buy,
-  sell: analysis.sell,
-  fees: analysis.fees,
-  url: analysis.url,
-  image: analysis.image || ""
-};
+        name: analysis.name || "Article Vinted",
+        buy: analysis.buy,
+        sell: analysis.sell,
+        fees: analysis.fees,
+        url: analysis.url,
+        image: analysis.image || ""
+      };
 
       this.pendingAnalysis = null;
 
