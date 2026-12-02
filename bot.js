@@ -157,7 +157,7 @@ document.body.append(button, chat);
       fees: 0,
       name: "Article Vinted"
     };
-
+  },
 async searchComparables() {
     const analysis = this.pendingAnalysis;
 
