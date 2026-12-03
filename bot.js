@@ -268,8 +268,14 @@ const DealHunterBot = {
           const title = (item.title || "").toLowerCase();
           const url = item.url || "";
 
-          const isFashion =
-            /chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|pull|sweat|veste|hoodie|new balance|puma|reebok|converse/.test(title);
+        const isClothing =
+  /t-shirt|tee-shirt|polo|pull|sweat|hoodie|veste|manteau|chemise|pantalon|jean|short|jogging|gilet|cardigan|maillot/.test(title);
+
+const hasBrand =
+  /nike|adidas|ralph lauren|polo ralph lauren|lacoste|tommy hilfiger|the north face|carhartt|levi'?s|jordan|puma|champion|reebok|vans|asics|under armour|new balance/.test(title);
+
+const isNew =
+  /\b(neuf|neuve|avec etiquette|avec étiquette|jamais porte|jamais porté)\b/.test(title);
 
           const isBaby =
             /bébé|bebe|baby|enfant|kids|junior|pointure\s*(1[0-9]|2[0-9]|3[0-4])\b|taille\s*(1[0-9]|2[0-9])\b/.test(title);
