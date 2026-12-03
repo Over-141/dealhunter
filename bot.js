@@ -285,8 +285,10 @@ const isNew =
             price > 0 &&
             price <= available &&
             url.includes("vinted.fr/items/") &&
-            isFashion &&
-            !isBaby
+           isClothing &&
+hasBrand &&
+!isNew &&
+!isBaby
           ) {
             found.push({
               title: item.title,
