@@ -353,7 +353,7 @@ hasBrand &&
 
           const sorted = [...new Set(prices)];
 
-          if (sorted.length < 3) continue;
+        if (sorted.length < 5) continue;
 
           const middle = Math.floor(sorted.length / 2);
           const resale = sorted.length % 2
@@ -362,7 +362,7 @@ hasBrand &&
 
           const profit = resale - item.price;
 
-          if (profit > 0) {
+          if (profit >= 5 && resale >= item.price * 2) {
             opportunities.push({
               ...item,
               resale,
