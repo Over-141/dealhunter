@@ -215,41 +215,31 @@ const DealHunterBot = {
   },
 
    async scanDeals() {
-    this.addMessage(
-      "🔎 Je cherche les bonnes affaires adaptées à ton budget !",
-      "bot"
-    );
+    this.addMessage("🔎 Recherche de bonnes affaires fiables...", "bot");
 
     const data = this.getData();
 
     if (!data || typeof data.getBudget !== "function" || typeof data.getDeals !== "function") {
-      this.addMessage("⚠️ Je n'arrive pas à récupérer ton budget. Vérifie que le site est bien chargé.", "bot");
+      this.addMessage("⚠️ Impossible de lire ton budget.", "bot");
       return;
     }
 
     const budget = Number(data.getBudget()) || 0;
     const deals = data.getDeals() || [];
-
-    const spent = deals.reduce((sum, deal) => {
-      return sum + Number(deal.buy || 0) + Number(deal.fees || 0);
-    }, 0);
-
+    const spent = deals.reduce((sum, d) =>
+      sum + Number(d.buy || 0) + Number(d.fees || 0), 0
+    );
     const available = Math.max(0, budget - spent);
 
-    this.addMessage(
-      "💰 Budget disponible : " + available.toFixed(2) + " €",
-      "bot"
-    );
-
     if (available <= 0) {
-      this.addMessage("😕 Tu n'as plus de budget disponible pour acheter une annonce.", "bot");
+      this.addMessage("😕 Tu n'as plus de budget disponible.", "bot");
       return;
     }
 
     const categories = [
-      "sneakers Nike Adidas occasion",
-      "vêtements de marque occasion",
-      "sweats et hoodies occasion"
+      "sneakers Nike Adidas occasion adulte",
+      "chaussures de marque occasion adulte",
+      "vêtements streetwear occasion"
     ];
 
     const found = [];
@@ -268,22 +258,27 @@ const DealHunterBot = {
 
         (result.products || []).forEach(item => {
           const price = Number(item.price);
-          const url = (item.url || "").toLowerCase();
           const title = (item.title || "").toLowerCase();
+          const url = item.url || "";
 
-          const isFashion = /chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|tee-shirt|pull|sweat|veste|manteau|chemise|robe|short|hoodie|new balance|puma|reebok|converse|vêtement/.test(title);
+          const isFashion =
+            /chaussure|basket|sneaker|nike|adidas|pantalon|jean|t-shirt|pull|sweat|veste|hoodie|new balance|puma|reebok|converse/.test(title);
+
+          const isBaby =
+            /bébé|bebe|baby|enfant|kids|junior|pointure\s*(1[0-9]|2[0-9]|3[0-4])\b|taille\s*(1[0-9]|2[0-9])\b/.test(title);
 
           if (
             Number.isFinite(price) &&
             price > 0 &&
             price <= available &&
-            url.includes("/items/") &&
-            isFashion
+            url.includes("vinted.fr/items/") &&
+            isFashion &&
+            !isBaby
           ) {
             found.push({
               title: item.title,
               price,
-              url: item.url
+              url
             });
           }
         });
@@ -295,17 +290,16 @@ const DealHunterBot = {
 
       if (!unique.length) {
         this.addMessage(
-          "😕 Je n'ai trouvé aucune annonce correspondant à ton budget de " +
-          available.toFixed(2) +
-          " €. Essaie avec un budget plus élevé !",
+          "😕 Aucune annonce fiable trouvée sous " +
+          available.toFixed(2) + " €.",
           "bot"
         );
         return;
       }
 
       this.addMessage(
-        "📊 J'ai trouvé " + unique.length +
-        " annonces abordables. Je vérifie maintenant leur potentiel de revente...",
+        "🔎 " + unique.length +
+        " annonces trouvées. Je vérifie les prix comparables...",
         "bot"
       );
 
@@ -321,23 +315,32 @@ const DealHunterBot = {
 
           if (!response.ok || !result.success) continue;
 
-          const prices = (result.products || [])
-            .filter(p =>
-              p.url &&
-              p.url.includes("/items/") &&
-              p.url !== item.url &&
-              Number.isFinite(Number(p.price)) &&
-              Number(p.price) > 0 &&
-              Number(p.price) <= 10000
-            )
-            .map(p => Number(p.price));
+          const brand = item.title.toLowerCase().match(
+            /\b(nike|adidas|puma|reebok|converse|new balance|asics|vans|jordan|under armour)\b/
+          );
 
-          const sorted = [...new Set(prices)].sort((a, b) => a - b);
+          const prices = (result.products || [])
+            .filter(p => {
+              const title = (p.title || "").toLowerCase();
+              const price = Number(p.price);
+
+              return (
+                p.url &&
+                p.url.includes("vinted.fr/items/") &&
+                p.url !== item.url &&
+                Number.isFinite(price) &&
+                price > 0 &&
+                (!brand || title.includes(brand[0]))
+              );
+            })
+            .map(p => Number(p.price))
+            .sort((a, b) => a - b);
+
+          const sorted = [...new Set(prices)];
 
           if (sorted.length < 3) continue;
 
           const middle = Math.floor(sorted.length / 2);
-
           const resale = sorted.length % 2
             ? sorted[middle]
             : (sorted[middle - 1] + sorted[middle]) / 2;
@@ -361,7 +364,7 @@ const DealHunterBot = {
 
       if (!opportunities.length) {
         this.addMessage(
-          "😕 J'ai trouvé des annonces dans ton budget, mais aucune avec un bénéfice brut positif confirmé par suffisamment de prix comparables.",
+          "😕 Aucune opportunité avec des comparables suffisamment fiables.",
           "bot"
         );
         return;
@@ -371,22 +374,19 @@ const DealHunterBot = {
         (index + 1) + ". " + item.title +
         "\n🛒 Achat : " + item.price.toFixed(2) + " €" +
         "\n💰 Revente estimée : " + item.resale.toFixed(2) + " €" +
-        "\n📈 Bénéfice brut estimé : +" + item.profit.toFixed(2) + " €" +
+        "\n📈 Bénéfice brut : +" + item.profit.toFixed(2) + " €" +
         "\n🔗 " + item.url
       ).join("\n\n");
 
       this.addMessage(
-        "🏆 MEILLEURES OPPORTUNITÉS !\n\n" +
+        "🏆 OPPORTUNITÉS TROUVÉES !\n\n" +
         list +
-        "\n\n⚠️ Estimations brutes, hors frais et à vérifier. Les annonces comparables peuvent ne pas être exactement le même article.",
+        "\n\n⚠️ Les liens et les tailles doivent encore être vérifiés manuellement. Les estimations restent indicatives et hors frais.",
         "bot"
       );
 
     } catch (error) {
-      this.addMessage(
-        "⚠️ Erreur pendant le scan : " + error.message,
-        "bot"
-      );
+      this.addMessage("⚠️ Erreur : " + error.message, "bot");
     }
   },
 
