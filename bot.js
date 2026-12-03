@@ -1,10 +1,11 @@
 
-/* DEALHUNTER AI - VERSION 2 */
+/* DEALHUNTER AI - VERSION 3 GROQ */
 
 const DealHunterBot = {
   workerURL: "https://dealhunter-api.amorbrutailssoan.workers.dev/",
   pendingAnalysis: null,
   lastAnalysis: null,
+  chatHistory: [],
 
   init() {
     this.createInterface();
@@ -556,7 +557,97 @@ const DealHunterBot = {
     this.lastAnalysis = null;
   },
 
-  reply(message) {
+  async askAI(message) {
+    const data = this.getData();
+    let context = "";
+
+    if (data) {
+      try {
+        const budget = Number(data.getBudget());
+        const deals = data.getDeals() || [];
+        const spent = deals.reduce(
+          (sum, deal) => sum + Number(deal.buy || 0) + Number(deal.fees || 0),
+          0
+        );
+        const potentialProfit = deals.reduce(
+          (sum, deal) =>
+            sum + Number(deal.sell || 0) -
+            Number(deal.buy || 0) - Number(deal.fees || 0),
+          0
+        );
+
+        context =
+          "\n\n[CONTEXTE ACTUEL DE DEALHUNTER]\n" +
+          "Budget initial : " + budget.toFixed(2) + " €\n" +
+          "Dépenses : " + spent.toFixed(2) + " €\n" +
+          "Budget disponible : " + (budget - spent).toFixed(2) + " €\n" +
+          "Nombre d'affaires enregistrées : " + deals.length + "\n" +
+          "Bénéfice potentiel cumulé : " + potentialProfit.toFixed(2) + " €\n" +
+          "Affaires : " + JSON.stringify(deals.slice(0, 15));
+      } catch (error) {
+        context = "";
+      }
+    }
+
+    this.chatHistory.push({
+      role: "user",
+      content: message + context
+    });
+
+    this.chatHistory = this.chatHistory.slice(-12);
+
+    const waiting = "🤖 DealHunter réfléchit...";
+    this.addMessage(waiting, "bot");
+
+    try {
+      const response = await fetch(this.workerURL + "?chat=1", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messages: this.chatHistory
+        })
+      });
+
+      const result = await response.json();
+
+      const messages = document.getElementById("dh-messages");
+      if (messages && messages.lastChild &&
+          messages.lastChild.textContent === waiting) {
+        messages.removeChild(messages.lastChild);
+      }
+
+      if (!response.ok || !result.success || !result.answer) {
+        throw new Error(result.error || "Réponse IA indisponible.");
+      }
+
+      this.chatHistory.push({
+        role: "assistant",
+        content: result.answer
+      });
+      this.chatHistory = this.chatHistory.slice(-12);
+
+      this.addMessage(result.answer, "bot");
+    } catch (error) {
+      const messages = document.getElementById("dh-messages");
+      if (messages && messages.lastChild &&
+          messages.lastChild.textContent === waiting) {
+        messages.removeChild(messages.lastChild);
+      }
+
+      this.chatHistory.pop();
+
+      this.addMessage(
+        "⚠️ Je n'arrive pas à contacter l'IA.\n\n" +
+        error.message +
+        "\n\nVérifie que le Worker Cloudflare est bien déployé et que le secret GROQ_API_KEY est enregistré.",
+        "bot"
+      );
+    }
+  },
+
+  async reply(message) {
     const text = message.toLowerCase().trim();
     const data = this.getData();
 
@@ -576,10 +667,7 @@ const DealHunterBot = {
     }
 
     if (!data) {
-      this.addMessage(
-        "Je ne trouve pas les données du site. Vérifie la connexion dans index.html.",
-        "bot"
-      );
+      this.askAI(message);
       return;
     }
 
@@ -680,15 +768,7 @@ const DealHunterBot = {
       return;
     }
 
-    this.addMessage(
-      "Je peux t'aider avec :\n\n" +
-      "💰 « Mon budget »\n" +
-      "🏆 « Ma meilleure affaire »\n" +
-      "📊 « Fais mon bilan »\n" +
-      "🔎 « Analyse 5 20 2 »\n" +
-      "🔗 Envoie un lien Vinted pour démarrer une analyse !",
-      "bot"
-    );
+    this.askAI(message);
   }
 };
 
