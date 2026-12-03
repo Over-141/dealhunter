@@ -214,15 +214,42 @@ const DealHunterBot = {
     }
   },
 
-  async scanDeals() {
+   async scanDeals() {
     this.addMessage(
-      "🔎 Je cherche les meilleures affaires en vêtements et chaussures !",
+      "🔎 Je cherche les bonnes affaires adaptées à ton budget !",
       "bot"
     );
 
+    const data = this.getData();
+
+    if (!data || typeof data.getBudget !== "function" || typeof data.getDeals !== "function") {
+      this.addMessage("⚠️ Je n'arrive pas à récupérer ton budget. Vérifie que le site est bien chargé.", "bot");
+      return;
+    }
+
+    const budget = Number(data.getBudget()) || 0;
+    const deals = data.getDeals() || [];
+
+    const spent = deals.reduce((sum, deal) => {
+      return sum + Number(deal.buy || 0) + Number(deal.fees || 0);
+    }, 0);
+
+    const available = Math.max(0, budget - spent);
+
+    this.addMessage(
+      "💰 Budget disponible : " + available.toFixed(2) + " €",
+      "bot"
+    );
+
+    if (available <= 0) {
+      this.addMessage("😕 Tu n'as plus de budget disponible pour acheter une annonce.", "bot");
+      return;
+    }
+
     const categories = [
+      "sneakers Nike Adidas occasion",
       "vêtements de marque occasion",
-      "chaussures sneakers occasion"
+      "sweats et hoodies occasion"
     ];
 
     const found = [];
@@ -249,7 +276,7 @@ const DealHunterBot = {
           if (
             Number.isFinite(price) &&
             price > 0 &&
-            price <= 10000 &&
+            price <= available &&
             url.includes("/items/") &&
             isFashion
           ) {
@@ -264,16 +291,21 @@ const DealHunterBot = {
 
       const unique = [
         ...new Map(found.map(item => [item.url, item])).values()
-      ].slice(0, 5);
+      ].slice(0, 10);
 
       if (!unique.length) {
-        this.addMessage("😕 Aucune annonce exploitable trouvée.", "bot");
+        this.addMessage(
+          "😕 Je n'ai trouvé aucune annonce correspondant à ton budget de " +
+          available.toFixed(2) +
+          " €. Essaie avec un budget plus élevé !",
+          "bot"
+        );
         return;
       }
 
       this.addMessage(
-        "📊 J'analyse maintenant " + unique.length +
-        " annonces pour trouver leur potentiel de revente...",
+        "📊 J'ai trouvé " + unique.length +
+        " annonces abordables. Je vérifie maintenant leur potentiel de revente...",
         "bot"
       );
 
@@ -305,17 +337,20 @@ const DealHunterBot = {
           if (sorted.length < 3) continue;
 
           const middle = Math.floor(sorted.length / 2);
+
           const resale = sorted.length % 2
             ? sorted[middle]
             : (sorted[middle - 1] + sorted[middle]) / 2;
 
           const profit = resale - item.price;
 
-          opportunities.push({
-            ...item,
-            resale,
-            profit
-          });
+          if (profit > 0) {
+            opportunities.push({
+              ...item,
+              resale,
+              profit
+            });
+          }
 
         } catch (error) {
           continue;
@@ -326,7 +361,7 @@ const DealHunterBot = {
 
       if (!opportunities.length) {
         this.addMessage(
-          "😕 Je n'ai pas trouvé assez de prix comparables pour calculer les bénéfices.",
+          "😕 J'ai trouvé des annonces dans ton budget, mais aucune avec un bénéfice brut positif confirmé par suffisamment de prix comparables.",
           "bot"
         );
         return;
@@ -336,14 +371,14 @@ const DealHunterBot = {
         (index + 1) + ". " + item.title +
         "\n🛒 Achat : " + item.price.toFixed(2) + " €" +
         "\n💰 Revente estimée : " + item.resale.toFixed(2) + " €" +
-        "\n📈 Bénéfice brut estimé : " + item.profit.toFixed(2) + " €" +
+        "\n📈 Bénéfice brut estimé : +" + item.profit.toFixed(2) + " €" +
         "\n🔗 " + item.url
       ).join("\n\n");
 
       this.addMessage(
         "🏆 MEILLEURES OPPORTUNITÉS !\n\n" +
         list +
-        "\n\n⚠️ Estimations brutes, hors frais et à vérifier. Les prix comparables peuvent ne pas correspondre exactement au même article.",
+        "\n\n⚠️ Estimations brutes, hors frais et à vérifier. Les annonces comparables peuvent ne pas être exactement le même article.",
         "bot"
       );
 
