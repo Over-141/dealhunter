@@ -236,11 +236,18 @@ const DealHunterBot = {
       return;
     }
 
-    const categories = [
-      "sneakers Nike Adidas occasion adulte",
-      "chaussures de marque occasion adulte",
-      "vêtements streetwear occasion"
-    ];
+   const categories = [
+  "vêtement Nike occasion Vinted",
+  "vêtement Adidas occasion Vinted",
+  "sweat Ralph Lauren occasion Vinted",
+  "polo Lacoste occasion Vinted",
+  "vêtement Tommy Hilfiger occasion Vinted",
+  "veste Carhartt occasion Vinted",
+  "jean Levi's occasion Vinted",
+  "vêtement The North Face occasion Vinted",
+  "vêtement Jordan occasion Vinted",
+  "sweat Champion occasion Vinted"
+];
 
     const found = [];
 
