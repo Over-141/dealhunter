@@ -697,7 +697,7 @@ hasBrand &&
     }
   },
 
-  async reply(message) {
+   async reply(message) {
     const text = message.toLowerCase().trim();
     const data = this.getData();
 
@@ -713,6 +713,12 @@ hasBrand &&
 
     if (this.isVintedLink(message)) {
       this.startAnalysis(message);
+      return;
+    }
+
+    // Missions de recherche personnalisées
+    if (/^(cherche|recherche|trouve|scan)\b/.test(text)) {
+      this.scanDeals(message);
       return;
     }
 
@@ -820,12 +826,3 @@ hasBrand &&
 
     this.askAI(message);
   }
-};
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => {
-    DealHunterBot.init();
-  });
-} else {
-  DealHunterBot.init();
-}
