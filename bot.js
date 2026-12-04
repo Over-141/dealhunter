@@ -826,6 +826,8 @@ const brand = item.title.toLowerCase().match(
       return;
     }
 
-      this.askAI(message);
+          this.askAI(message);
   }
 };
+
+DealHunterBot.init();
