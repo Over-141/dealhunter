@@ -342,13 +342,13 @@ const brand = item.title.toLowerCase().match(
               const price = Number(p.price);
 
               return (
-                p.url &&
-                p.url.includes("vinted.fr/items/") &&
-                p.url !== item.url &&
-                Number.isFinite(price) &&
-                price > 0 &&
-              (!brand || title.includes(brand[0]))
-              );
+  p.url &&
+  p.url.includes("vinted.fr/items/") &&
+  p.url !== item.url &&
+  Number.isFinite(price) &&
+  price > 0 &&
+  (!brand || title.includes(brand[0]))
+);
             })
             .map(p => Number(p.price))
             .sort((a, b) => a - b);
