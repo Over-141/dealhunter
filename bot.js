@@ -273,7 +273,7 @@ const isNew =
           if (
             Number.isFinite(price) &&
             price > 0 &&
-            price <= available &&
+            price <= searchBudget &&
             url.includes("vinted.fr/items/") &&
            isClothing &&
 hasBrand &&
