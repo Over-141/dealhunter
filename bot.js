@@ -332,10 +332,9 @@ const unique = [
           const result = await response.json();
 
           if (!response.ok || !result.success) continue;
-
-          const brand = item.title.toLowerCase().match(
-            /\b(nike|adidas|puma|reebok|converse|new balance|asics|vans|jordan|under armour)\b/
-          );
+const brand = item.title.toLowerCase().match(
+  /\b(nike|adidas|puma|reebok|converse|new balance|asics|vans|jordan|under armour|ralph lauren|lacoste|tommy hilfiger|the north face|carhartt|levi'?s|champion)\b/
+);
 
           const prices = (result.products || [])
             .filter(p => {
@@ -348,7 +347,7 @@ const unique = [
                 p.url !== item.url &&
                 Number.isFinite(price) &&
                 price > 0 &&
-                (!brand || title.includes(brand[0]))
+              (!brand || title.includes(brand[0]))
               );
             })
             .map(p => Number(p.price))
@@ -388,7 +387,7 @@ const unique = [
         return;
       }
 
-      const list = opportunities.map((item, index) =>
+      const list = opportunities.slice(0, maxResults).map((item, index) =>
         (index + 1) + ". " + item.title +
         "\n🛒 Achat : " + item.price.toFixed(2) + " €" +
         "\n💰 Revente estimée : " + item.resale.toFixed(2) + " €" +
