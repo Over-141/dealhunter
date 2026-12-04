@@ -214,7 +214,7 @@ const DealHunterBot = {
     }
   },
 
-   async scanDeals() {
+  async scanDeals(message = "") {
     this.addMessage("🔎 Recherche de bonnes affaires fiables...", "bot");
 
     const data = this.getData();
