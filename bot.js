@@ -294,9 +294,17 @@ hasBrand &&
         });
       }
 
-      const unique = [
-        ...new Map(found.map(item => [item.url, item])).values()
-      ].slice(0, 10);
+      const requestedCount = message.match(
+  /\b(\d+)\s+(?:articles?|vêtements?|affaires?|annonces?|sweats?|polos?|vestes?|pulls?)\b/i
+);
+
+const maxResults = requestedCount
+  ? Math.min(20, Number(requestedCount[1]))
+  : 10;
+
+const unique = [
+  ...new Map(found.map(item => [item.url, item])).values()
+].slice(0, maxResults);
 
       if (!unique.length) {
         this.addMessage(
