@@ -237,18 +237,8 @@ const DealHunterBot = {
     }
 
    const categories = [
-  "vêtement Nike occasion Vinted",
-  "vêtement Adidas occasion Vinted",
-  "sweat Ralph Lauren occasion Vinted",
-  "polo Lacoste occasion Vinted",
-  "vêtement Tommy Hilfiger occasion Vinted",
-  "veste Carhartt occasion Vinted",
-  "jean Levi's occasion Vinted",
-  "vêtement The North Face occasion Vinted",
-  "vêtement Jordan occasion Vinted",
-  "sweat Champion occasion Vinted"
+  message.trim() || "vêtements de marque occasion Vinted"
 ];
-
     const found = [];
 
     try {
