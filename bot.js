@@ -230,6 +230,11 @@ const DealHunterBot = {
       sum + Number(d.buy || 0) + Number(d.fees || 0), 0
     );
     const available = Math.max(0, budget - spent);
+    const requestedPrice = message.match(/(?:moins de|max(?:imum)?|budget de|à moins de)\s*(\d+(?:[.,]\d+)?)\s*€/i);
+
+const searchBudget = requestedPrice
+  ? Math.min(available, Number(requestedPrice[1].replace(",", ".")))
+  : available;
 
     if (available <= 0) {
       this.addMessage("😕 Tu n'as plus de budget disponible.", "bot");
